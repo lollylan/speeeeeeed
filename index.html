@@ -1,1250 +1,1190 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none';">
 <meta name="referrer" content="no-referrer">
-<title>Asklaion SpeedReader – RSVP mit ORP</title>
+<title>Asklaion SpeedReader – Lesetrainer</title>
+<script>
+// Theme vor dem ersten Zeichnen setzen, damit nichts aufblitzt
+(function () {
+  let t = null;
+  try { t = localStorage.getItem('speedreader-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  :root,
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #0f1115;
     --bg-elev: #181b22;
     --bg-elev-2: #20242d;
     --border: #2a2f3a;
+    --border-strong: #6b7383;
     --text: #e8eaed;
-    --text-dim: #9aa0a6;
-    --accent: #ff3b3b;
-    --primary: #6366f1;
-    --primary-hover: #7c7ff5;
-    --success: #22c55e;
-    --shadow: 0 20px 60px rgba(0,0,0,0.4);
+    --text-dim: #a3a9b1;
+    --accent: #ff4d4d;
+    --primary: #575ae0;
+    --primary-hover: #4a4dd0;
+    --link: #a9abff;
+    --mark: #34376f;
+    --success: #4ade80;
+    --error: #ff8a8a;
   }
 
   [data-theme="light"] {
+    color-scheme: light;
     --bg: #f6f7f9;
     --bg-elev: #ffffff;
     --bg-elev-2: #eef0f4;
-    --border: #e2e5ea;
+    --border: #dde1e7;
+    --border-strong: #858c99;
     --text: #1a1d23;
-    --text-dim: #6b7280;
-    --accent: #e11d48;
+    --text-dim: #59606d;
+    --accent: #d9153f;
     --primary: #4f46e5;
     --primary-hover: #4338ca;
-    --success: #16a34a;
-    --shadow: 0 10px 40px rgba(15,23,42,0.08);
+    --link: #4338ca;
+    --mark: #d9dbff;
+    --success: #15803d;
+    --error: #b91c1c;
   }
 
-  html { transition: background-color 0.2s; }
+  [hidden] { display: none !important; }
+  ::selection { background: var(--mark); color: var(--text); }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow: hidden;
-  }
-
+  html, body { height: 100%; }
   body {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    caret-color: var(--link);
+    font: 400 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    scrollbar-color: var(--border-strong) transparent;
   }
+  a { color: var(--link); text-underline-offset: 3px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
+  /* ---- Kopf ---- */
   header {
-    padding: 20px 32px;
-    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px 28px;
+    padding: 12px 24px;
     background: var(--bg-elev);
+    border-bottom: 1px solid var(--border);
   }
-
   .logo {
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
     display: flex;
     align-items: center;
     gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
     color: var(--text);
     text-decoration: none;
-    transition: opacity 0.15s;
   }
-
-  .logo:hover { opacity: 0.8; }
-
-  .logo-brand {
-    color: var(--accent);
-  }
-
-  /* Info button + modal */
-  .info-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: var(--bg-elev-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-    padding: 0;
-    font-family: Georgia, serif;
-    font-size: 18px;
-    font-weight: 700;
-    font-style: italic;
-  }
-
-  .info-btn:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    z-index: 100;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    animation: fadeIn 0.15s ease;
-  }
-
-  .modal-overlay.open { display: flex; }
-
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  .modal {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    max-width: 560px;
-    width: 100%;
-    max-height: 85vh;
-    overflow-y: auto;
-    box-shadow: var(--shadow);
-    animation: slideUp 0.2s ease;
-  }
-
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .modal-header {
-    padding: 22px 28px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .modal-title {
-    font-size: 18px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .modal-title .dot {
-    width: 8px;
-    height: 8px;
-    background: var(--success);
-    border-radius: 50%;
-    box-shadow: 0 0 10px var(--success);
-  }
-
-  .modal-close {
-    width: 32px;
-    height: 32px;
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .logo-brand { color: var(--accent); }
+  nav { display: flex; flex: 1; flex-wrap: wrap; gap: 4px; }
+  nav button {
+    padding: 8px 14px;
+    border: 0;
     border-radius: 8px;
     background: transparent;
-    border: 1px solid var(--border);
     color: var(--text-dim);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-    font-size: 18px;
-    padding: 0;
-  }
-
-  .modal-close:hover {
-    color: var(--text);
-    border-color: var(--primary);
-  }
-
-  .modal-body {
-    padding: 20px 28px 26px;
     font-size: 14px;
-    line-height: 1.6;
-    color: var(--text);
-  }
-
-  .modal-body p {
-    color: var(--text-dim);
-    margin-bottom: 16px;
-  }
-
-  .modal-body ul {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 18px;
-  }
-
-  .modal-body li {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
-  .modal-body li:last-child { border-bottom: none; }
-
-  .modal-body li::before {
-    content: '✓';
-    color: var(--success);
-    font-weight: 700;
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
-
-  .modal-body strong { color: var(--text); }
-
-  .modal-footer {
-    padding: 16px 28px;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--text-dim);
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .modal-footer a {
-    color: var(--primary);
-    text-decoration: none;
-  }
-
-  .modal-footer a:hover { text-decoration: underline; }
-
-  .logo-dot {
-    width: 10px;
-    height: 10px;
-    background: var(--accent);
-    border-radius: 50%;
-    box-shadow: 0 0 12px var(--accent);
-  }
-
-  .subtitle {
-    font-size: 13px;
-    color: var(--text-dim);
-    font-weight: 500;
-  }
-
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .theme-toggle {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: var(--bg-elev-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-    padding: 0;
-  }
-
-  .theme-toggle:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-
-  .theme-toggle svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-  [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
-  [data-theme="light"] .theme-toggle .icon-sun { display: none; }
-  [data-theme="light"] .theme-toggle .icon-moon { display: block; }
-
-  main {
-    flex: 1;
-    display: flex;
-    overflow: hidden;
-  }
-
-  .sidebar {
-    width: 420px;
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-elev);
-  }
-
-  .sidebar-section {
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sidebar-section:last-child {
-    border-bottom: none;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .label {
-    font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin-bottom: 10px;
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
   }
+  nav button:hover { color: var(--text); background: var(--bg-elev-2); }
+  nav button[aria-current="page"] { background: var(--primary); color: #fff; }
+  .header-actions { display: flex; gap: 8px; }
 
-  textarea {
-    width: 100%;
-    flex: 1;
-    min-height: 200px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 14px;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.5;
-    resize: none;
-    outline: none;
-    transition: border-color 0.15s;
-  }
-
-  textarea:focus {
-    border-color: var(--primary);
-  }
-
-  .wpm-row {
-    display: flex;
+  /* ---- Bedienelemente ---- */
+  .btn, .icon-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 14px;
-  }
-
-  .wpm-display {
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-    min-width: 90px;
-  }
-
-  .wpm-unit {
-    font-size: 12px;
-    color: var(--text-dim);
-    font-weight: 500;
-  }
-
-  input[type="range"] {
-    flex: 1;
-    accent-color: var(--primary);
-    height: 4px;
-  }
-
-  .presets {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-  }
-
-  .option-row {
-    margin-top: 12px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--text-dim);
-    user-select: none;
-  }
-
-  .option-row label {
-    display: flex;
-    align-items: center;
+    justify-content: center;
     gap: 8px;
-    cursor: pointer;
-  }
-
-  .option-row input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--primary);
-    cursor: pointer;
-  }
-
-  .ramp-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    margin-top: 6px;
-    border-radius: 10px;
-    background: var(--bg-elev-2);
-    color: var(--primary);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s;
-  }
-
-  .ramp-badge.visible {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .ramp-badge::before {
-    content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--primary);
-    margin-right: 6px;
-    vertical-align: middle;
-    animation: pulse 1.2s ease-in-out infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 0.4; }
-    50% { opacity: 1; }
-  }
-
-  .preset {
-    padding: 6px 12px;
-    background: var(--bg);
+    min-height: 44px;
     border: 1px solid var(--border);
-    border-radius: 20px;
-    font-size: 12px;
-    color: var(--text-dim);
-    cursor: pointer;
-    transition: all 0.15s;
-    font-weight: 500;
-  }
-
-  .preset:hover {
-    border-color: var(--primary);
-    color: var(--text);
-  }
-
-  .preset.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: white;
-  }
-
-  .buttons {
-    display: flex;
-    gap: 10px;
-    margin-top: 16px;
-  }
-
-  button {
-    flex: 1;
-    padding: 14px 18px;
-    border: none;
     border-radius: 8px;
-    font-family: inherit;
+    background: var(--bg-elev-2);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s;
-    letter-spacing: 0.3px;
+    transition: background-color .15s, border-color .15s;
   }
+  .btn { padding: 10px 18px; }
+  .icon-btn { width: 44px; }
+  .btn:hover, .icon-btn:hover { border-color: var(--border-strong); }
+  .btn.primary, .icon-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover, .icon-btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  [data-theme="dark"] .icon-moon, [data-theme="light"] .icon-sun { display: none; }
 
-  .btn-primary {
-    background: var(--primary);
-    color: white;
-  }
-
-  .btn-primary:hover {
-    background: var(--primary-hover);
-    transform: translateY(-1px);
-  }
-
-  .btn-secondary {
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-
-  .btn-secondary:hover {
-    border-color: var(--primary);
-  }
-
-  button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    transform: none !important;
-  }
-
-  .stage {
-    flex: 1;
+  /* ---- Aufbau ---- */
+  main { flex: 1; display: flex; min-height: 0; }
+  .sidebar {
+    width: 380px;
+    flex: none;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    padding: 40px;
+    gap: 22px;
+    padding: 22px 24px;
+    overflow-y: auto;
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
   }
+  .sidebar h1 { font-size: 20px; line-height: 1.3; margin-bottom: 6px; }
+  .sidebar h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .intro p { font-size: 14px; color: var(--text-dim); }
 
-  .reader {
-    width: 100%;
-    max-width: 900px;
+  .wpm-row { display: flex; align-items: center; gap: 14px; }
+  .wpm-row output { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 58px; }
+  .unit { font-size: 13px; color: var(--text-dim); }
+  input[type="range"] { flex: 1; min-width: 0; accent-color: var(--primary); }
+  input[type="checkbox"], input[type="radio"] { width: 17px; height: 17px; flex: none; accent-color: var(--primary); }
+
+  .options { display: grid; gap: 12px; margin-top: 14px; }
+  .option { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .option.check { justify-content: flex-start; cursor: pointer; }
+  select, textarea, .answer {
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  select { padding: 7px 10px; font-size: 14px; }
+
+  .text-section { flex: 1; display: flex; flex-direction: column; min-height: 230px; }
+  textarea { flex: 1; width: 100%; min-height: 110px; padding: 12px; font-size: 14px; resize: none; }
+  textarea::placeholder { color: var(--text-dim); opacity: 1; }
+  textarea.drag { border-color: var(--link); background: var(--mark); }
+  .text-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .text-actions .primary { grid-column: 1 / -1; }
+  .file-msg { margin-top: 8px; font-size: 14px; color: var(--error); }
+  .quiz-open #textInput { visibility: hidden; }
+
+  .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .exercise { flex: 1; min-height: 0; width: 100%; max-width: 980px; margin: 0 auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* ---- Einzelwort ---- */
+  .frame {
+    position: relative;
+    flex: 1 1 46%;
+    min-height: 150px;
+    max-height: 340px;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
     background: var(--bg-elev);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 80px 40px;
-    position: relative;
-    box-shadow: var(--shadow);
+    border-radius: 14px;
   }
-
-  .reader-frame {
-    position: relative;
-    height: 160px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: "SF Mono", "Menlo", "Consolas", monospace;
-    font-size: 56px;
-    font-weight: 500;
-    letter-spacing: 0;
-  }
-
-  /* Guide lines (above and below) */
-  .guide {
+  .frame::before, .frame::after {
+    content: "";
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 14px;
+    left: calc(50% - 1.5px);
+    width: 3px;
+    height: 18%;
     background: var(--accent);
-    opacity: 0.6;
   }
-
-  .guide.top { top: 0; }
-  .guide.bottom { bottom: 0; }
-
-  .word-box {
-    position: relative;
-    display: flex;
-    align-items: baseline;
-    white-space: pre;
-  }
-
-  .word-left, .word-right {
-    color: var(--text);
-  }
-
-  .word-orp {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  /* Focus point column — anchored precisely at center */
-  .focus-anchor {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    align-items: baseline;
-    white-space: pre;
-    pointer-events: none;
-  }
-
-  .focus-anchor .word-left {
-    text-align: right;
-    direction: rtl;
-    display: inline-block;
-  }
-
-  /* Progress */
-  .progress-row {
-    margin-top: 40px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .progress-bar {
-    height: 4px;
-    background: var(--bg);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--primary);
-    width: 0%;
-    transition: width 0.15s linear;
-  }
-
-  .progress-info {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--text-dim);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Stats */
-  .stats {
-    margin-top: 24px;
+  .frame::before { top: 0; }
+  .frame::after { bottom: 0; }
+  /* Gleich breite Seitenspalten halten den Fokusbuchstaben exakt in der Mitte */
+  .word {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    white-space: pre;
+    line-height: 1.3;
+    font-family: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    font-weight: 500;
   }
+  .word > :first-child { display: flex; justify-content: flex-end; }
+  .word .orp { color: var(--accent); }
+  .empty { padding: 24px; text-align: center; color: var(--text-dim); }
 
-  .stat {
-    background: var(--bg);
+  /* ---- Steuerung ---- */
+  .controls { display: grid; gap: 10px; }
+  .bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+  .bar div { height: 100%; background: var(--primary); transform-origin: left; transform: scaleX(0); }
+  .info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; font-size: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .transport { display: flex; justify-content: center; gap: 8px; }
+  .transport .primary { width: 64px; }
+  .keys { text-align: center; font-size: 13px; color: var(--text-dim); }
+  kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-elev-2); font: inherit; font-size: 12px; }
+
+  /* ---- Volltext ---- */
+  .textview {
+    position: relative;
+    flex: 1 1 46%;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 12px;
+    font-size: var(--read-size, 19px);
+    line-height: 1.75;
+  }
+  .textview p { max-width: 68ch; margin: 0 auto .9em; text-wrap: pretty; overflow-wrap: anywhere; }
+  .textview span { cursor: pointer; border-radius: 4px; }
+  .textview span:hover { background: var(--bg-elev-2); }
+  .textview span.now { background: var(--mark); box-shadow: 0 0 0 3px var(--mark); }
+  .running[data-mode="wort"] .textview { visibility: hidden; }
+  [data-mode="spur"] .textview, [data-mode="selbst"] .textview {
+    order: -1;
+    flex: 1;
+    padding: 24px;
+    background: var(--bg-elev);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 14px 16px;
+    border-radius: 14px;
   }
+  [data-mode="selbst"] .textview span { cursor: auto; background: none; box-shadow: none; }
 
-  .stat-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin-bottom: 4px;
-    font-weight: 600;
-  }
+  /* ---- Ergebnis und Quiz ---- */
+  .result { flex: 1 1 46%; min-height: 0; overflow-y: auto; padding: 4px; }
+  .result h2 { font-size: 22px; line-height: 1.3; margin-bottom: 6px; text-wrap: balance; }
+  .result > p { max-width: 65ch; color: var(--text-dim); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  fieldset { border: 0; border-top: 1px solid var(--border); padding: 18px 0; }
+  fieldset:first-of-type { margin-top: 18px; }
+  legend { float: left; width: 100%; max-width: 68ch; margin-bottom: 10px; font-size: 16px; }
+  .choices { clear: both; display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }
+  .choices label:hover { border-color: var(--border-strong); }
+  .choices label:has(:checked) { border-color: var(--link); }
+  .verdict { margin-top: 10px; font-weight: 600; }
+  .good { color: var(--success); }
+  .bad { color: var(--error); }
 
-  .stat-value {
-    font-size: 20px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
+  /* ---- Blickspanne ---- */
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+  .flash { width: 100%; min-height: 150px; display: grid; place-items: center; padding: 16px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; font-size: clamp(24px, 5vw, 44px); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .flash.text { font-size: 17px; font-weight: 400; color: var(--text-dim); }
+  .center form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .answer { width: 300px; max-width: 100%; min-height: 44px; padding: 8px 14px; font-size: 18px; }
+  .message { min-height: 1.5em; font-size: 16px; }
 
-  .empty-state {
-    color: var(--text-dim);
-    font-size: 18px;
-    text-align: center;
-    font-weight: 400;
-  }
+  /* ---- Zahlentafel ---- */
+  .board { display: grid; grid-template-columns: repeat(var(--n), 1fr); width: min(100%, 62vh, 560px); aspect-ratio: 1; border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; background: var(--border); gap: 1px; }
+  .board button { border: 0; background: var(--bg-elev); font-size: clamp(18px, 3.4vh, 30px); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .board button:focus-visible { outline-offset: -4px; }
+  .board button.wrong { background: var(--accent); color: #fff; }
+  [data-theme="dark"] .board button.wrong { color: #000; }
+  .board button.dot { box-shadow: inset 0 -3px var(--accent); }
 
-  .empty-state .big {
-    font-size: 48px;
-    margin-bottom: 16px;
-    opacity: 0.3;
-  }
+  /* ---- Info ---- */
+  dialog { margin: auto; width: min(620px, calc(100% - 32px)); max-height: 85vh; padding: 26px 28px; overflow-y: auto; color: var(--text); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; }
+  dialog::backdrop { background: rgb(0 0 0 / .65); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 8px; }
+  dialog h2 { font-size: 20px; }
+  dialog h3 { font-size: 16px; margin: 22px 0 6px; }
+  dialog p, dialog li { color: var(--text-dim); max-width: 68ch; }
+  dialog strong { color: var(--text); }
+  dialog ul { padding-left: 20px; display: grid; gap: 6px; }
 
-  .shortcuts {
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 20px;
-    color: var(--text-dim);
-    font-size: 12px;
-  }
-
-  .kbd {
-    display: inline-block;
-    padding: 2px 7px;
-    background: var(--bg-elev-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-family: "SF Mono", monospace;
-    font-size: 11px;
-    margin: 0 3px;
+  @media (max-width: 1100px) {
+    header { flex-wrap: wrap; }
+    nav { order: 3; flex-basis: 100%; }
+    .logo { flex: 1; }
   }
 
   @media (max-width: 900px) {
-    html, body { height: auto; overflow: auto; }
-    main { flex-direction: column; overflow: visible; }
-    .sidebar {
-      width: 100%;
-      max-height: none;
-      border-right: none;
-      border-bottom: 1px solid var(--border);
-    }
-    .sidebar-section { padding: 16px 18px; }
-    .sidebar-section:last-child { flex: 0 1 auto; }
-    textarea { min-height: 120px; max-height: 200px; }
-    .stage { padding: 20px 16px 32px; }
-    .reader { padding: 32px 18px; }
-    .reader-frame { font-size: 38px; height: 120px; }
-    .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .stat { padding: 10px 12px; }
-    .stat-value { font-size: 16px; }
-    .shortcuts { display: none; }
-    header { padding: 14px 18px; }
-    .subtitle { display: none; }
-    .buttons { position: sticky; bottom: 0; }
+    html, body { height: auto; }
+    body { overflow: auto; }
+    header { padding: 12px 16px; }
+    main { flex-direction: column; }
+    .sidebar { width: 100%; padding: 18px 16px; border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; }
+    textarea { min-height: 130px; }
+    .stage { overflow: visible; scroll-margin-top: 8px; }
+    .exercise { padding: 16px; min-height: 92vh; min-height: 92dvh; }
+    .frame { flex: none; height: 190px; }
+    .textview { flex: none; height: 42vh; }
+    [data-mode="spur"] .textview, [data-mode="selbst"] .textview { flex: none; height: 62vh; padding: 16px; }
+    .result { flex: none; overflow: visible; }
+    .keys { display: none; }
+    nav button { padding: 10px 12px; }
   }
 
-  @media (max-width: 480px) {
-    .reader-frame { font-size: 30px; height: 100px; }
-    .wpm-display { font-size: 22px; }
-    .presets { gap: 4px; }
-    .preset { padding: 5px 10px; font-size: 11px; }
-  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
 <header>
-  <a class="logo" href="https://asklaion.de" target="_blank" rel="noopener noreferrer" title="asklaion.de">
+  <a class="logo" href="https://asklaion.de" target="_blank" rel="noopener noreferrer">
     <span class="logo-dot"></span>
     <span><span class="logo-brand">Asklaion</span> SpeedReader</span>
   </a>
-  <div class="header-right">
-    <div class="subtitle">RSVP mit ORP · Spritz-Technik</div>
-    <button class="info-btn" id="infoBtn" title="Datenschutz-Hinweise" aria-label="Datenschutz-Hinweise anzeigen">i</button>
-    <button class="theme-toggle" id="themeToggle" title="Theme wechseln" aria-label="Theme wechseln">
-      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-      </svg>
-      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
+  <nav id="nav" aria-label="Übungen">
+    <button type="button" data-mode="wort">Einzelwort</button>
+    <button type="button" data-mode="spur">Lesespur</button>
+    <button type="button" data-mode="selbst">Tempo messen</button>
+    <button type="button" data-mode="blick">Blickspanne</button>
+    <button type="button" data-mode="tafel">Zahlentafel</button>
+  </nav>
+  <div class="header-actions">
+    <button type="button" class="icon-btn" id="infoBtn" title="Hinweise und Datenschutz" aria-label="Hinweise und Datenschutz">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="themeToggle" title="Hell oder dunkel" aria-label="Zwischen hell und dunkel wechseln">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </button>
   </div>
 </header>
 
 <main>
-  <aside class="sidebar">
-    <div class="sidebar-section">
-      <div class="label">Geschwindigkeit</div>
+  <aside class="sidebar" aria-label="Einstellungen">
+    <div class="intro">
+      <h1 id="modeTitle"></h1>
+      <p id="modeText"></p>
+    </div>
+
+    <section data-for="wort spur">
+      <h2><label for="wpmSlider">Tempo</label></h2>
       <div class="wpm-row">
-        <div>
-          <span class="wpm-display" id="wpmDisplay">400</span>
-          <span class="wpm-unit">WPM</span>
-        </div>
-        <input type="range" id="wpmSlider" min="100" max="1200" step="25" value="400">
+        <span><output id="wpmDisplay" for="wpmSlider">300</output> <span class="unit">WPM</span></span>
+        <input type="range" id="wpmSlider" min="100" max="1000" step="25">
       </div>
-      <div class="presets">
-        <button class="preset" data-wpm="200">200</button>
-        <button class="preset active" data-wpm="400">400</button>
-        <button class="preset" data-wpm="600">600</button>
-        <button class="preset" data-wpm="800">800</button>
-        <button class="preset" data-wpm="1000">1000</button>
+      <div class="options">
+        <label class="option">Wörter gleichzeitig
+          <select id="chunkSelect"><option value="1">1</option><option value="2">bis 2</option><option value="3">bis 3</option></select>
+        </label>
+        <label class="option">Schriftgröße
+          <select id="sizeSelect"><option value="0">Klein</option><option value="1">Mittel</option><option value="2">Groß</option></select>
+        </label>
+        <label class="option check"><input type="checkbox" id="rampToggle"> Sanfter Start (3 Sekunden)</label>
       </div>
-      <div class="option-row">
-        <label>
-          <input type="checkbox" id="rampToggle" checked>
-          <span>Sanfter Start (Aufwärmphase 3&nbsp;s)</span>
+    </section>
+
+    <section class="text-section" data-for="wort spur selbst">
+      <h2><label for="textInput">Dein Text</label></h2>
+      <textarea id="textInput" placeholder="Text einfügen oder eine Datei (TXT, DOCX) hierher ziehen" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+      <p class="file-msg" id="fileMsg" role="alert" hidden></p>
+      <div class="text-actions">
+        <button type="button" class="btn" id="loadSample">Beispiel laden</button>
+        <button type="button" class="btn" id="fileBtn">Datei öffnen</button>
+        <input type="file" id="fileInput" accept=".txt,.md,.docx" hidden>
+        <button type="button" class="btn primary" id="startBtn">Start</button>
+      </div>
+    </section>
+
+    <section data-for="blick">
+      <div class="options">
+        <label class="option">Inhalt
+          <select id="flashKind"><option value="ziffern">Ziffern</option><option value="woerter">Wörter</option></select>
+        </label>
+        <label class="option">Anzeigedauer
+          <select id="flashMs"><option value="500">500 ms</option><option value="300">300 ms</option><option value="200">200 ms</option><option value="100">100 ms</option></select>
         </label>
       </div>
-    </div>
+    </section>
 
-    <div class="sidebar-section" style="flex: 1;">
-      <div class="label">Dein Text</div>
-      <textarea id="textInput"
-                placeholder="Füge hier den Text ein, den du schnell lesen möchtest…"
-                spellcheck="false"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="off"
-                data-gramm="false"
-                data-gramm_editor="false"
-                data-enable-grammarly="false"></textarea>
-      <div class="buttons">
-        <button class="btn-secondary" id="loadSample">Beispiel laden</button>
-        <button class="btn-primary" id="startBtn">Start</button>
-      </div>
-    </div>
+    <section data-for="tafel">
+      <label class="option">Größe
+        <select id="boardSize"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6</option></select>
+      </label>
+    </section>
   </aside>
 
-  <section class="stage">
-    <div class="reader">
-      <div class="reader-frame" id="readerFrame">
-        <span class="guide top"></span>
-        <span class="guide bottom"></span>
-        <div class="empty-state" id="emptyState">
-          <div class="big">·</div>
-          <div>Gib einen Text ein und klicke <strong>Start</strong></div>
-        </div>
-        <div class="focus-anchor" id="focusAnchor" style="display:none;">
-          <span class="word-left" id="wordLeft"></span><span class="word-orp" id="wordOrp"></span><span class="word-right" id="wordRight"></span>
-        </div>
+  <section class="stage" id="stage" aria-label="Übung">
+    <div class="exercise" id="reading" data-for="wort spur selbst">
+      <div class="frame" id="frame">
+        <div class="empty" id="empty">Füge einen Text ein und drücke Start.</div>
+        <div class="word" id="word" hidden><span><span id="wLeft"></span></span><span class="orp" id="wOrp"></span><span id="wRight"></span></div>
       </div>
-
-      <div class="progress-row">
-        <div class="progress-bar">
-          <div class="progress-fill" id="progressFill"></div>
+      <div class="controls" id="controls">
+        <div class="bar"><div id="progress"></div></div>
+        <div class="info"><span id="posInfo"></span><span id="statusInfo" role="status"></span><span id="timeInfo"></span></div>
+        <div class="transport">
+          <button type="button" class="icon-btn" id="restartBtn" title="Von vorn (R)" aria-label="Von vorn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5"/></svg></button>
+          <button type="button" class="icon-btn" id="sentBack" title="Satz zurück (Pfeil hoch)" aria-label="Satz zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6l-6 6 6 6M12 6l-6 6 6 6"/></svg></button>
+          <button type="button" class="icon-btn" id="wordBack" title="Wort zurück (Pfeil links)" aria-label="Wort zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button type="button" class="icon-btn primary" id="playBtn" title="Start oder Pause (Leertaste)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5l11 7-11 7z"/></svg></button>
+          <button type="button" class="icon-btn" id="wordFwd" title="Wort vor (Pfeil rechts)" aria-label="Wort vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="icon-btn" id="sentFwd" title="Satz vor (Pfeil runter)" aria-label="Satz vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
         </div>
-        <div class="progress-info">
-          <span id="progressText">0 / 0 Wörter</span>
-          <span id="timeRemaining">–</span>
-        </div>
+        <p class="keys"><kbd>Leertaste</kbd> Start/Pause, <kbd>←</kbd> <kbd>→</kbd> Wort, <kbd>↑</kbd> <kbd>↓</kbd> Satz, <kbd>R</kbd> von vorn</p>
       </div>
+      <div class="textview" id="textView" tabindex="0" role="region" aria-label="Text mit Leseposition"></div>
+      <div class="result" id="result" tabindex="-1" hidden></div>
+    </div>
 
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-label">Wörter gesamt</div>
-          <div class="stat-value" id="totalWords">0</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Aktuelle WPM</div>
-          <div class="stat-value" id="currentWpm">400</div>
-          <div class="ramp-badge" id="rampBadge">Aufwärmen</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Vergangen</div>
-          <div class="stat-value" id="elapsed">0:00</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Status</div>
-          <div class="stat-value" id="status">Bereit</div>
-        </div>
+    <div class="exercise" id="blick" data-for="blick">
+      <div class="center">
+        <div class="flash text" id="flash">Schau auf die Mitte. Gleich blitzt kurz etwas auf.</div>
+        <form id="flashForm">
+          <input class="answer" id="flashInput" aria-label="Was hast du gesehen?" autocomplete="off" spellcheck="false" hidden>
+          <button class="btn primary" id="flashBtn">Starten</button>
+        </form>
+        <p class="message" id="flashMsg" role="status"></p>
+        <p class="unit" id="flashInfo"></p>
       </div>
     </div>
 
-    <div class="shortcuts">
-      <span><span class="kbd">Space</span> Start / Pause</span>
-      <span><span class="kbd">←</span> <span class="kbd">→</span> Wort zurück / vor</span>
-      <span><span class="kbd">R</span> Neustart</span>
+    <div class="exercise" id="tafel" data-for="tafel">
+      <div class="center">
+        <p class="message" id="boardMsg" role="status"></p>
+        <div class="board" id="board"></div>
+        <button type="button" class="btn primary" id="boardBtn">Neue Tafel</button>
+      </div>
     </div>
   </section>
 </main>
 
-<div class="modal-overlay" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="infoTitle">
-        <span class="dot"></span>
-        Datenschutz & Sicherheit
-      </div>
-      <button class="modal-close" id="modalClose" aria-label="Schließen">×</button>
-    </div>
-    <div class="modal-body">
-      <p>Diese App wurde mit Fokus auf den Schutz sensibler Daten (z.&nbsp;B. Arztbriefe, Patientendaten) entwickelt. Der eingegebene Text verlässt deinen Browser nicht.</p>
-      <ul>
-        <li><strong>Komplett lokal im Browser</strong> – keine Server-Kommunikation, kein Backend.</li>
-        <li><strong>Kein Tracking, keine Analytics</strong>, keine externen Fonts, keine CDNs.</li>
-        <li><strong>Content-Security-Policy</strong> mit <code>connect-src 'none'</code> blockiert jeden Netzwerkverkehr nach dem initialen Laden.</li>
-        <li><strong>Rechtschreibprüfung deaktiviert</strong> – Chromes „Enhanced Spellcheck" würde Text sonst an Google senden.</li>
-        <li><strong>Autocomplete & Autocorrect aus</strong> – kein Abgleich mit Browser-Wörterbüchern oder Cloud-Services.</li>
-        <li><strong>Grammarly & ähnliche Extensions</strong> werden explizit ausgesperrt (<code>data-gramm="false"</code>).</li>
-        <li><strong>No-Referrer-Policy</strong> – keine Übertragung von Herkunftsinformationen.</li>
-        <li><strong>Open Source</strong> – der Code ist öffentlich einsehbar und überprüfbar.</li>
-      </ul>
-      <p><strong>Empfehlung für Praxis-Einsatz:</strong> Im Inkognito-Fenster ohne Browser-Extensions nutzen, um jegliches Restrisiko durch Drittanbieter-Erweiterungen auszuschließen.</p>
-    </div>
-    <div class="modal-footer">
-      <span>Asklaion SpeedReader</span>
-      <span>
-        <a href="https://asklaion.de" target="_blank" rel="noopener noreferrer">asklaion.de</a>
-        ·
-        <a href="https://github.com/lollylan/speeeeeeed" target="_blank" rel="noopener noreferrer">Quellcode</a>
-      </span>
-    </div>
+<dialog id="infoDialog" aria-labelledby="infoTitle">
+  <div class="dialog-head">
+    <h2 id="infoTitle">Hinweise und Datenschutz</h2>
+    <form method="dialog"><button class="icon-btn" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
   </div>
-</div>
+  <h3>Was Schnelllesen kann</h3>
+  <p>Geübte Erwachsene lesen im Schnitt etwa 240 Wörter pro Minute. Wer deutlich schneller liest, versteht in der Regel weniger. Das ist gut belegt (Rayner u.&nbsp;a. 2016; Brysbaert 2019). Hohe Tempi eignen sich zum Überfliegen.</p>
+  <p><strong>Befunde, Dosierungen und Arztbriefe bitte im Original lesen,</strong> bevor du danach handelst.</p>
+  <p>Blickspanne und Zahlentafel trainieren Wahrnehmung und visuelle Suche. Dass man dadurch schneller liest, ist nicht überzeugend belegt.</p>
+  <h3>Datenschutz</h3>
+  <ul>
+    <li><strong>Lokal:</strong> Text und Dateien werden nur im Browser verarbeitet. Es gibt keinen Server, kein Tracking und keine fremden Schriften oder Skripte.</li>
+    <li><strong>Nicht gespeichert:</strong> Dein Text ist nach dem Schließen oder Neuladen weg. Gespeichert werden nur Einstellungen und Bestzeiten.</li>
+    <li><strong>Abgesichert:</strong> Eine Content-Security-Policy verbietet der Seite, Daten im Hintergrund zu senden.</li>
+    <li><strong>Rechtschreibprüfung aus:</strong> Das Textfeld bittet Browser und Grammarly, den Text nicht zu prüfen.</li>
+  </ul>
+  <p style="margin-top:12px"><strong>Grenze:</strong> Browser-Erweiterungen können Seiteninhalte trotzdem mitlesen. Nutze für Patientendaten ein Browserprofil ohne Erweiterungen.</p>
+  <p style="margin-top:18px"><a href="https://asklaion.de" target="_blank" rel="noopener noreferrer">asklaion.de</a> &nbsp; <a href="https://github.com/lollylan/speeeeeeed" target="_blank" rel="noopener noreferrer">Quellcode</a></p>
+</dialog>
+
+<script id="core">
+// ======== Textlogik ohne DOM (wird von tests/core.test.mjs geprüft) ========
+const ABBREVIATIONS = new Set(('dr. prof. med. dipl. hr. fr. bzw. ca. ggf. evtl. vgl. nr. str. tel. inkl. exkl. zzgl. usw. etc. sog. abb. ' +
+  'bds. li. re. pat. tbl. tgl. mind. max. min. geb. st. jh. z.b. d.h. u.a. v.a. z.n. i.v. s.c. i.m. p.o. o.g. s.o. s.u. z.t. a.d. o.b. o.ä. u.ä. i.d.r.').split(' '));
+const UNITS = /^(mg|g|kg|µg|μg|mcg|ng|ml|dl|l|mm|cm|m|km|mmol|mmhg|mmol\/l|mg\/dl|g\/dl|ml\/min|µg\/l|ng\/ml|u\/l|ie|i\.e\.|%|°c|°|h|std|min|sek|s|ms|€|euro|uhr|x|bpm|\/min|tage?n?|wochen?|monate?n?|jahre?n?)[.,;:!?)]*$/i;
+const NEGATION = /^(nicht|nichts|nie|niemals|kein\p{L}*|ohne|weder|kontraindiziert\p{L}*)$/iu;
+
+function splitParagraphs(text) {
+  const lines = text
+    .replace(/\r\n?/g, '\n')
+    .replace(/\u00AD/g, '')
+    // Silbentrennung am Zeilenende auflösen, "Vor- und Nachteile" aber erhalten
+    .replace(/(\p{L})-\n[ \t]*(?!(?:und|oder|bzw|sowie)(?!\p{L}))(?=\p{Ll})/gu, '$1')
+    .split('\n').map(l => l.trim());
+  const paras = [];
+  let cur = '';
+  for (const line of lines) {
+    if (!line) { if (cur) paras.push(cur); cur = ''; continue; }
+    // Einfacher Umbruch: neuer Absatz nur nach Satzende oder bei Aufzählungen
+    if (cur && (/[.!?:]$/.test(cur) || /^([-–•*]|\d+[.)])\s/.test(line))) { paras.push(cur); cur = line; }
+    else cur = cur ? cur + ' ' + line : line;
+  }
+  if (cur) paras.push(cur);
+  return paras;
+}
+
+function bareWord(w) { return w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); }
+
+function endsSentence(w) {
+  const s = w.replace(/["'“”„«»‘’)\]]+$/, '');
+  if (/[!?…]$/.test(s)) return true;
+  if (!s.endsWith('.')) return false;
+  const key = s.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s/g, '').toLowerCase();
+  // Abkürzung, einzelner Buchstabe (z.) oder Ordnungszahl (12.)
+  return !(ABBREVIATIONS.has(key) || /^\p{L}\.$/u.test(key) || /^\d{1,2}\.$/.test(key));
+}
+
+// Token: { text, n (Wörter), weight (relative Dauer), pause, sent, para }
+function tokenize(text) {
+  const tokens = [];
+  let sent = 0;
+  splitParagraphs(text).forEach((p, para) => {
+    const raw = p.split(/\s+/);
+    const merged = [];
+    for (let i = 0; i < raw.length; i++) {
+      let t = raw[i], n = 1;
+      // "z. B.", "i. d. R." zusammenhalten
+      while (/^[^\p{L}\p{N}]*(\p{L}\.\s?)+$/u.test(t) && /^\p{L}\.[,;:)]*$/u.test(raw[i + 1] || '')) t += '\u00A0' + raw[++i];
+      // "5 mg", "120/80 mmHg" zusammenhalten
+      if (/^[(<>~≤≥±]*\d[\d.,/:×x–-]*$/.test(t) && UNITS.test(raw[i + 1] || '')) { t += '\u00A0' + raw[++i]; n = 2; }
+      // Alleinstehende Zeichen (–, •) an das nächste Wort hängen
+      if (!/[\p{L}\p{N}]/u.test(t) && raw[i + 1] !== undefined) { raw[i + 1] = t + '\u00A0' + raw[i + 1]; continue; }
+      merged.push({ text: t, n });
+    }
+    merged.forEach(({ text: t, n }, i) => {
+      const last = i === merged.length - 1;
+      const bare = bareWord(t), len = bare.length;
+      let weight = n;
+      if (len > 8) weight += .25;
+      if (len > 12) weight += .25;
+      if (len > 20) weight += .75;
+      if (/\d/.test(t) || NEGATION.test(bare)) weight += .6;
+      const end = endsSentence(t);
+      const comma = /[,;:–]["“”)]*$/.test(t);
+      if (end) weight += .8; else if (comma) weight += .4;
+      if (last) weight += .6;
+      tokens.push({ text: t, n, weight, pause: end || comma || last, sent, para });
+      if (end || last) sent++;
+    });
+  });
+  return tokens;
+}
+
+// Frame: was gleichzeitig zu sehen ist (Token from..to)
+function buildFrames(tokens, size) {
+  const frames = [];
+  let from = 0;
+  const flush = to => {
+    const part = tokens.slice(from, to + 1);
+    frames.push({
+      from, to, sent: part[0].sent,
+      text: part.map(t => t.text).join(' '),
+      n: part.reduce((s, t) => s + t.n, 0),
+      weight: part.reduce((s, t) => s + t.weight, 0),
+    });
+    from = to + 1;
+  };
+  let chars = 0;
+  tokens.forEach((t, i) => {
+    chars += t.text.length + 1;
+    const next = tokens[i + 1];
+    if (!next || t.pause || i - from + 1 >= size || chars + next.text.length > 24) { flush(i); chars = 0; }
+  });
+  return frames;
+}
+
+// ms je Gewichtseinheit, sodass das eingestellte Tempo im Mittel wirklich stimmt
+function msPerWeight(frames, wpm) {
+  let n = 0, w = 0;
+  for (const f of frames) { n += f.n; w += f.weight; }
+  return w ? (60000 / wpm) * (n / w) : 0;
+}
+
+// Fokusbuchstabe: führende Satzzeichen zählen nicht mit
+function getOrpIndex(text) {
+  const lead = text.match(/^[^\p{L}\p{N}]*/u)[0].length;
+  if (lead >= text.length) return Math.floor(text.length / 2);
+  const len = bareWord(text).length;
+  let i;
+  if (len <= 1) i = 0;
+  else if (len <= 5) i = 1;
+  else if (len <= 9) i = 2;
+  else if (len <= 13) i = 3;
+  else i = Math.round(len * .38); // lange Wörter mittiger, sonst passen sie nicht ins Feld
+  i += lead;
+  while (i < text.length - 1 && !/[\p{L}\p{N}]/u.test(text[i])) i++;
+  return i;
+}
+
+function sentenceTarget(frames, pos, dir) {
+  const s = frames[pos].sent;
+  const first = frames.findIndex(f => f.sent === s);
+  if (dir > 0) {
+    const n = frames.findIndex(f => f.sent > s);
+    return n < 0 ? pos : n;
+  }
+  // Mitten im Satz: an den Satzanfang. Am Anfang: zum vorigen Satz.
+  if (pos - first > 1 || first === 0) return first;
+  return frames.findIndex(f => f.sent === frames[first - 1].sent);
+}
+
+function shuffle(a, rnd = Math.random) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Lückentest aus dem gelesenen Text: Hauptwörter und Zahlen
+function makeQuiz(tokens, count = 5, rnd = Math.random) {
+  const sents = [];
+  tokens.forEach(t => (sents[t.sent] ||= []).push(t));
+  const pool = [];
+  sents.forEach((s, si) => {
+    if (s.length < 5) return;
+    s.forEach((t, i) => {
+      const w = bareWord(t.text);
+      const isNum = /\d/.test(w);
+      if (isNum || (i > 0 && w.length >= 5 && /^\p{Lu}[\p{L}-]+$/u.test(w))) pool.push({ w, si, isNum });
+    });
+  });
+  const stem = w => w.toLowerCase().slice(0, 5);
+  const questions = [], usedWords = new Set();
+  const order = shuffle([...new Set(pool.map(p => p.si))], rnd);
+  for (const si of order) {
+    if (questions.length >= count) break;
+    const inSentence = new Set(sents[si].map(t => stem(bareWord(t.text))));
+    for (const cand of shuffle(pool.filter(p => p.si === si && !usedWords.has(stem(p.w))), rnd)) {
+      const seen = new Set(), wrong = [];
+      for (const p of shuffle(pool, rnd)) {
+        const k = cand.isNum ? p.w : stem(p.w);
+        if (p.isNum !== cand.isNum || p.w === cand.w || inSentence.has(stem(p.w)) || seen.has(k)) continue;
+        seen.add(k); wrong.push(p.w);
+        if (wrong.length === 3) break;
+      }
+      if (wrong.length < 3) continue;
+      usedWords.add(stem(cand.w));
+      questions.push({
+        si, answer: cand.w,
+        text: sents[si].map(t => bareWord(t.text) === cand.w ? t.text.replace(cand.w, '_____') : t.text).join(' '),
+        options: shuffle([cand.w, ...wrong], rnd),
+      });
+      break;
+    }
+  }
+  return questions.length >= 3 ? questions.sort((a, b) => a.si - b.si) : [];
+}
+
+function formatTime(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+</script>
 
 <script>
-// ======== ORP-Algorithmus (Spritz-Prinzip) ========
-// Position des Fokus-Buchstabens basierend auf Wortlänge
-function getOrpIndex(word) {
-  const len = word.length;
-  if (len <= 1) return 0;
-  if (len <= 5) return 1;
-  if (len <= 9) return 2;
-  if (len <= 13) return 3;
-  return 4;
-}
+const $ = id => document.getElementById(id);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// ======== Text-Tokenisierung ========
-function tokenize(text) {
-  // Bewahre Interpunktion, aber trenne nach Wörtern
-  return text
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(' ')
-    .filter(w => w.length > 0);
-}
+// ======== Einstellungen (nie der Text) ========
+const settings = { mode: 'wort', wpm: 300, chunk: 1, size: 1, ramp: true, flashKind: 'ziffern', flashMs: 300, board: 5, best: {} };
+try {
+  const saved = JSON.parse(localStorage.getItem('speedreader-settings'));
+  for (const k in settings) if (saved && typeof saved[k] === typeof settings[k] && saved[k] !== null) settings[k] = saved[k];
+} catch (e) {}
+function save() { try { localStorage.setItem('speedreader-settings', JSON.stringify(settings)); } catch (e) {} }
 
-// ======== Wortdauer (relative Verlängerung für lange Wörter / Satzzeichen) ========
-function getWordDurationMs(word, baseMs) {
-  let mult = 1;
-  // Längere Wörter leicht verlangsamen
-  if (word.length > 8) mult += 0.25;
-  if (word.length > 12) mult += 0.25;
-  // Satzzeichen am Ende → Pause
-  if (/[.!?]$/.test(word)) mult += 0.8;
-  else if (/[,;:]$/.test(word)) mult += 0.4;
-  // Absatzmarker
-  if (word.includes('\n')) mult += 0.6;
-  return Math.round(baseMs * mult);
-}
-
-// ======== State ========
-const state = {
-  words: [],
-  index: 0,
-  wpm: 400,
-  running: false,
-  timer: null,
-  startTime: null,
-  elapsedOffset: 0,
-  rampEnabled: true,
-  rampStartTime: null,
-  rampDurationMs: 3000,
+const MODES = {
+  wort: ['Einzelwort', 'Die Wörter erscheinen nacheinander an derselben Stelle. Halte den Blick auf dem roten Buchstaben. Bei Pause siehst du den Text und kannst zu jedem Wort springen.'],
+  spur: ['Lesespur', 'Der ganze Text bleibt sichtbar, eine Markierung gibt das Tempo vor. Folge ihr mit den Augen. Mit zwei oder drei Wörtern übst du, in Gruppen zu lesen.'],
+  selbst: ['Tempo messen', 'Lies den Text so, wie du sonst liest. Danach siehst du dein Tempo und kannst mit einem Lückentest prüfen, was hängen geblieben ist.'],
+  blick: ['Blickspanne', 'Ziffern oder Wörter blitzen kurz auf. Tippe ein, was du gesehen hast. Nach zwei richtigen Antworten wird es mehr, nach einem Fehler weniger.'],
+  tafel: ['Zahlentafel', 'Tippe die Zahlen der Reihe nach an, beginnend bei 1. Lass den Blick dabei möglichst in der Mitte und suche aus dem Augenwinkel.'],
 };
+const FONT = [[42, 17], [56, 19], [72, 23]];
+const RAMP_MS = 3000;
 
-// ======== DOM ========
-const el = {
-  textInput: document.getElementById('textInput'),
-  startBtn: document.getElementById('startBtn'),
-  loadSample: document.getElementById('loadSample'),
-  wpmSlider: document.getElementById('wpmSlider'),
-  wpmDisplay: document.getElementById('wpmDisplay'),
-  currentWpm: document.getElementById('currentWpm'),
-  presets: document.querySelectorAll('.preset'),
-  emptyState: document.getElementById('emptyState'),
-  focusAnchor: document.getElementById('focusAnchor'),
-  wordLeft: document.getElementById('wordLeft'),
-  wordOrp: document.getElementById('wordOrp'),
-  wordRight: document.getElementById('wordRight'),
-  progressFill: document.getElementById('progressFill'),
-  progressText: document.getElementById('progressText'),
-  timeRemaining: document.getElementById('timeRemaining'),
-  totalWords: document.getElementById('totalWords'),
-  elapsed: document.getElementById('elapsed'),
-  status: document.getElementById('status'),
-  rampToggle: document.getElementById('rampToggle'),
-  rampBadge: document.getElementById('rampBadge'),
-};
+// ======== Lesen: Zustand ========
+const st = { words: 0, tokens: [], frames: [], spans: [], unit: 0, pos: 0, running: false, done: false, timer: null, nextAt: 0, activeMs: 0, since: 0, rampAt: 0, marked: [] };
+const isReading = () => settings.mode === 'wort' || settings.mode === 'spur';
+const activeMs = () => st.activeMs + (st.running ? performance.now() - st.since : 0);
 
-// ======== Render ========
-function renderWord(word) {
-  if (!word) return;
-  const orpIdx = getOrpIndex(word);
-  const left = word.slice(0, orpIdx);
-  const orp = word.charAt(orpIdx);
-  const right = word.slice(orpIdx + 1);
-
-  el.wordLeft.textContent = left;
-  el.wordOrp.textContent = orp;
-  el.wordRight.textContent = right;
-
-  el.emptyState.style.display = 'none';
-  el.focusAnchor.style.display = 'flex';
+function load() {
+  st.tokens = tokenize($('textInput').value);
+  st.words = st.tokens.reduce((s, t) => s + t.n, 0);
+  st.frames = buildFrames(st.tokens, settings.chunk);
+  st.unit = msPerWeight(st.frames, settings.wpm);
+  st.pos = 0; st.done = false; st.activeMs = 0;
+  const view = $('textView');
+  view.textContent = '';
+  st.spans = []; st.marked = [];
+  let p = null, para = -1;
+  st.tokens.forEach((t, i) => {
+    if (t.para !== para) { p = document.createElement('p'); view.append(p); para = t.para; }
+    else p.append(' ');
+    const s = document.createElement('span');
+    s.textContent = t.text; s.dataset.i = i;
+    p.append(s); st.spans.push(s);
+  });
+  view.scrollTop = 0;
+  return st.tokens.length > 0;
 }
 
-function updateProgress() {
-  const total = state.words.length;
-  const pct = total > 0 ? (state.index / total) * 100 : 0;
-  el.progressFill.style.width = pct + '%';
-  el.progressText.textContent = `${state.index} / ${total} Wörter`;
+function clearReading() {
+  stopClock();
+  Object.assign(st, { tokens: [], frames: [], spans: [], marked: [], pos: 0, done: false, activeMs: 0 });
+  $('textView').textContent = '';
+  hideResult();
+  update();
+}
 
-  // Geschätzte verbleibende Zeit
-  if (total > 0 && state.index < total) {
-    const remaining = total - state.index;
-    const msPerWord = 60000 / state.wpm;
-    const remSec = Math.round((remaining * msPerWord) / 1000);
-    el.timeRemaining.textContent = formatTime(remSec);
-  } else {
-    el.timeRemaining.textContent = '–';
+function stopClock() {
+  if (st.running) st.activeMs += performance.now() - st.since;
+  st.running = false;
+  clearTimeout(st.timer);
+}
+
+// ======== Lesen: Anzeige ========
+let charRatio = 0;
+function drawWord(text) {
+  const i = getOrpIndex(text), word = $('word');
+  $('wLeft').textContent = text.slice(0, i);
+  $('wOrp').textContent = text[i];
+  $('wRight').textContent = text.slice(i + 1);
+  word.hidden = false; $('empty').hidden = true;
+  if (!charRatio) {
+    const probe = document.createElement('span');
+    probe.textContent = 'n'.repeat(50);
+    probe.style.cssText = 'position:absolute;visibility:hidden;font-size:100px';
+    word.append(probe);
+    charRatio = probe.offsetWidth / 5000;
+    probe.remove();
+  }
+  // Schrift so weit verkleinern, dass die längere Seite neben die Mitte passt
+  const side = Math.max(i, text.length - i - 1) + .5;
+  const fit = ($('frame').clientWidth / 2 - 14) / (side * charRatio);
+  word.style.fontSize = Math.min(FONT[settings.size][0], fit) + 'px';
+}
+
+function markText(center) {
+  st.marked.forEach(s => s.classList.remove('now'));
+  const f = st.frames[st.pos];
+  st.marked = f && settings.mode !== 'selbst' ? st.spans.slice(f.from, f.to + 1) : [];
+  st.marked.forEach(s => s.classList.add('now'));
+  const view = $('textView'), s = st.marked[0];
+  if (!s) return;
+  const y = s.offsetTop - view.scrollTop, h = view.clientHeight;
+  if (center || y < h * .15 || y > h * .65) {
+    view.scrollTo({ top: s.offsetTop - h * .3, behavior: center || reducedMotion.matches ? 'auto' : 'smooth' });
   }
 }
 
-function formatTime(sec) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
-function updateElapsed() {
-  if (!state.startTime) return;
-  const now = state.running ? Date.now() : state.startTime + state.elapsedOffset;
-  const elapsed = Math.floor((now - state.startTime + (state.running ? 0 : state.elapsedOffset)) / 1000);
-  // simpler: track elapsed directly
-  el.elapsed.textContent = formatTime(elapsed);
-}
-
-let elapsedTimer = null;
-function startElapsedTimer() {
-  if (elapsedTimer) return;
-  let startedAt = Date.now() - state.elapsedOffset;
-  elapsedTimer = setInterval(() => {
-    if (state.running) {
-      const sec = Math.floor((Date.now() - startedAt) / 1000);
-      el.elapsed.textContent = formatTime(sec);
-    }
-  }, 500);
-}
-
-function stopElapsedTimer() {
-  if (elapsedTimer) {
-    clearInterval(elapsedTimer);
-    elapsedTimer = null;
+let lastStatus = '';
+function update() {
+  const { frames, pos, running, done } = st, f = frames[pos], mode = settings.mode, total = st.tokens.length;
+  $('reading').dataset.mode = mode;
+  $('reading').classList.toggle('running', running);
+  $('frame').hidden = mode !== 'wort' || document.body.classList.contains('quiz-on');
+  $('controls').hidden = mode === 'selbst' || document.body.classList.contains('quiz-on');
+  $('textView').hidden = !$('result').hidden || (mode === 'selbst' && !running && total > 0);
+  if (!f) {
+    $('word').hidden = true; $('empty').hidden = false;
+    if (mode !== 'wort') $('textView').innerHTML = `<p class="empty">Füge einen Text ein und drücke ${mode === 'spur' ? 'Start' : '„Lesen starten“. Der Text erscheint dann hier, und die Zeit läuft'}.</p>`;
   }
+  const count = to => st.tokens.slice(0, to).reduce((s, t) => s + t.n, 0); // "5 mg" sind zwei Wörter
+  $('progress').style.transform = `scaleX(${total ? (done ? 1 : (f.to + 1) / total) : 0})`;
+  $('posInfo').textContent = total ? `Wort ${done ? st.words : count(f.from) + 1} von ${st.words}` : $('textInput').value.trim() ? 'Bereit' : 'Noch kein Text geladen';
+  $('empty').textContent = $('textInput').value.trim() ? 'Drücke Start und schau auf die Mitte.' : 'Füge einen Text ein und drücke Start.';
+  let rest = 0;
+  if (!done) for (let i = pos; i < frames.length; i++) rest += frames[i].weight;
+  $('timeInfo').textContent = total ? `gelesen ${formatTime(activeMs())}, noch ${formatTime(rest * st.unit)}` : '';
+  const ramping = running && settings.ramp && performance.now() - st.rampAt < RAMP_MS;
+  const status = !total ? '' : done ? 'Fertig' : ramping ? 'Aufwärmen' : running ? 'Läuft' : 'Pausiert';
+  if (status !== lastStatus) $('statusInfo').textContent = lastStatus = status;
+
+  const label = running ? (mode === 'selbst' ? 'Fertig gelesen' : 'Pause') : done ? 'Noch einmal' : total && mode !== 'selbst' ? 'Weiter' : mode === 'selbst' ? 'Lesen starten' : 'Start';
+  $('startBtn').textContent = label;
+  $('playBtn').setAttribute('aria-label', label);
+  $('playIcon').setAttribute('d', running ? 'M8 5v14M16 5v14' : 'M8 5l11 7-11 7z');
+  const none = !$('textInput').value.trim();
+  $('startBtn').disabled = $('playBtn').disabled = none;
+  for (const id of ['restartBtn', 'sentBack', 'wordBack', 'wordFwd', 'sentFwd']) $(id).disabled = !total;
 }
 
-// ======== Ramp-Up (Aufwärmphase) ========
-function getEffectiveWpm() {
-  if (!state.rampEnabled || state.rampStartTime === null) return state.wpm;
-  const elapsed = Date.now() - state.rampStartTime;
-  if (elapsed >= state.rampDurationMs) return state.wpm;
-  const progress = elapsed / state.rampDurationMs;
-  // Ease-in-out: beginnt langsam, beschleunigt, endet sanft bei Ziel-WPM
-  const eased = progress < 0.5
-    ? 2 * progress * progress
-    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-  const startWpm = Math.max(120, Math.round(state.wpm * 0.35));
-  return startWpm + (state.wpm - startWpm) * eased;
+// ======== Lesen: Ablauf ========
+function effectiveMs() {
+  if (!settings.ramp) return st.unit;
+  const x = (performance.now() - st.rampAt) / RAMP_MS;
+  if (x >= 1) return st.unit;
+  const eased = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  return st.unit / (.4 + .6 * eased);
 }
 
-function isRamping() {
-  if (!state.rampEnabled || state.rampStartTime === null) return false;
-  return (Date.now() - state.rampStartTime) < state.rampDurationMs;
+function show(center) {
+  const f = st.frames[st.pos];
+  if (f && settings.mode === 'wort') drawWord(f.text);
+  if (f && (settings.mode === 'spur' || !st.running)) markText(center);
+  update();
 }
 
-// ======== Playback ========
 function tick() {
-  if (!state.running) return;
-  if (state.index >= state.words.length) {
-    finish();
-    return;
-  }
-  const word = state.words[state.index];
-  renderWord(word);
-  updateProgress();
-
-  const effWpm = getEffectiveWpm();
-  const baseMs = 60000 / effWpm;
-  const duration = getWordDurationMs(word, baseMs);
-
-  // Live-Anzeige der aktuellen WPM + Ramp-Badge
-  el.currentWpm.textContent = Math.round(effWpm);
-  if (isRamping()) el.rampBadge.classList.add('visible');
-  else el.rampBadge.classList.remove('visible');
-
-  state.index++;
-  state.timer = setTimeout(tick, duration);
+  if (!st.running) return;
+  show(false);
+  const now = performance.now();
+  st.nextAt = Math.max(st.nextAt, now - 40) + st.frames[st.pos].weight * effectiveMs();
+  st.timer = setTimeout(() => {
+    if (st.pos + 1 >= st.frames.length) return finish();
+    st.pos++;
+    tick();
+  }, Math.max(0, st.nextAt - now));
 }
 
 function start() {
-  if (state.running) return;
-  const text = el.textInput.value.trim();
-  if (!text) return;
-
-  // Reset bei neuem Text oder wenn am Ende
-  const freshStart = state.words.length === 0 || state.index >= state.words.length;
-  if (freshStart) {
-    state.words = tokenize(text);
-    state.index = 0;
-    state.elapsedOffset = 0;
-    el.totalWords.textContent = state.words.length;
-  }
-
-  if (state.words.length === 0) return;
-
-  // Ramp-Up bei jedem Start – auch nach Pause, damit das Auge sich neu einfindet
-  if (state.rampEnabled) {
-    state.rampStartTime = Date.now();
-  }
-
-  state.running = true;
-  state.startTime = Date.now() - state.elapsedOffset;
-  el.status.textContent = 'Läuft';
-  el.startBtn.textContent = 'Pause';
-  startElapsedTimer();
-  scrollToReaderOnMobile();
-  tick();
-}
-
-function scrollToReaderOnMobile() {
-  if (window.innerWidth > 900) return;
-  const reader = document.querySelector('.reader');
-  if (reader) reader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (st.running) return;
+  if (!st.tokens.length || st.done) { if (!load()) return; }
+  hideResult();
+  st.running = true;
+  st.since = st.rampAt = st.nextAt = performance.now();
+  if (innerWidth <= 900) $('stage').scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  if (settings.mode === 'selbst') { update(); $('textView').scrollTop = 0; $('textView').focus({ preventScroll: true }); }
+  else tick();
 }
 
 function pause() {
-  if (!state.running) return;
-  state.running = false;
-  clearTimeout(state.timer);
-  state.elapsedOffset = Date.now() - state.startTime;
-  el.status.textContent = 'Pausiert';
-  el.startBtn.textContent = 'Weiter';
-}
-
-function finish() {
-  state.running = false;
-  clearTimeout(state.timer);
-  stopElapsedTimer();
-  state.rampStartTime = null;
-  el.rampBadge.classList.remove('visible');
-  el.currentWpm.textContent = state.wpm;
-  el.status.textContent = 'Fertig';
-  el.startBtn.textContent = 'Neu starten';
-  state.index = state.words.length;
-  updateProgress();
-}
-
-function reset() {
-  state.running = false;
-  clearTimeout(state.timer);
-  stopElapsedTimer();
-  state.index = 0;
-  state.elapsedOffset = 0;
-  state.words = [];
-  state.rampStartTime = null;
-  el.rampBadge.classList.remove('visible');
-  el.currentWpm.textContent = state.wpm;
-  el.status.textContent = 'Bereit';
-  el.startBtn.textContent = 'Start';
-  el.progressFill.style.width = '0%';
-  el.progressText.textContent = '0 / 0 Wörter';
-  el.timeRemaining.textContent = '–';
-  el.elapsed.textContent = '0:00';
-  el.totalWords.textContent = '0';
-  el.emptyState.style.display = 'block';
-  el.focusAnchor.style.display = 'none';
+  if (!st.running) return;
+  stopClock();
+  update();
+  show(true);
 }
 
 function toggle() {
-  if (state.running) pause();
-  else start();
+  if (settings.mode === 'selbst' && st.running) return finish();
+  st.running ? pause() : start();
 }
 
-function step(delta) {
-  if (state.words.length === 0) return;
-  const wasRunning = state.running;
-  if (wasRunning) pause();
-  state.index = Math.max(0, Math.min(state.words.length - 1, state.index + delta));
-  renderWord(state.words[state.index]);
-  updateProgress();
+function jump(pos) {
+  if (!st.frames.length) return;
+  stopClock();
+  st.done = false;
+  hideResult();
+  st.pos = Math.max(0, Math.min(st.frames.length - 1, pos));
+  update();
+  show(true);
 }
 
-// ======== WPM-Steuerung ========
-function setWpm(wpm) {
-  state.wpm = wpm;
-  el.wpmDisplay.textContent = wpm;
-  el.currentWpm.textContent = wpm;
-  el.wpmSlider.value = wpm;
-  el.presets.forEach(btn => {
-    btn.classList.toggle('active', parseInt(btn.dataset.wpm) === wpm);
+function finish() {
+  stopClock();
+  st.done = true;
+  update();
+  const words = st.words;
+  const wpm = Math.round(words / (st.activeMs / 60000));
+  const own = settings.mode === 'selbst';
+  const r = $('result');
+  r.innerHTML = '<h2></h2><p></p><div class="row"></div>';
+  const skipped = !own && st.activeMs < words * 60000 / settings.wpm * .85;
+  r.children[0].textContent = own ? `Du hast ${wpm} Wörter pro Minute gelesen` : `Fertig: ${words} Wörter in ${formatTime(st.activeMs)}`;
+  r.children[1].textContent = own
+    ? (wpm > 1000 ? 'So schnell liest niemand. Wahrscheinlich hast du zu früh auf „Fertig gelesen“ gedrückt.' : wpm > 500 ? 'Das ist sehr schnell. Der Lückentest zeigt, ob du dabei noch genug verstanden hast.' : `${words} Wörter in ${formatTime(st.activeMs)}. Der Lückentest zeigt, wie viel hängen geblieben ist.`)
+    : skipped ? 'Du hast Teile übersprungen. Der Lückentest kann auch danach fragen.' : `Das waren im Schnitt ${wpm} Wörter pro Minute${settings.ramp ? ', Aufwärmen eingerechnet' : ''}.`;
+  const quiz = makeQuiz(st.tokens);
+  const row = r.children[2];
+  if (quiz.length) row.append(button('Verständnis prüfen', () => showQuiz(quiz, own ? wpm : settings.wpm), true));
+  else r.children[1].textContent += ' Für einen Lückentest ist dieser Text zu kurz.';
+  if (own && wpm >= 80 && wpm <= 1000) row.append(button('Tempo für die Lesespur übernehmen', () => { setWpm(Math.round(wpm / 25) * 25); setMode('spur'); }));
+  row.append(button('Noch einmal lesen', start));
+  r.hidden = false;
+  update();
+  r.focus({ preventScroll: true });
+}
+
+function button(text, fn, primary) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = text;
+  b.addEventListener('click', fn);
+  return b;
+}
+
+function hideResult() {
+  $('result').hidden = true;
+  document.body.classList.remove('quiz-on', 'quiz-open');
+}
+
+// ======== Lückentest ========
+function showQuiz(quiz, wpm) {
+  const r = $('result');
+  document.body.classList.add('quiz-on', 'quiz-open');
+  r.innerHTML = '<h2>Was fehlt hier?</h2><p>Die Fragen entstehen automatisch aus deinem Text und sind nur ein grober Anhaltspunkt. Dein Text ist solange ausgeblendet.</p>';
+  const form = document.createElement('form');
+  quiz.forEach((q, qi) => {
+    const fs = document.createElement('fieldset');
+    const lg = document.createElement('legend'); lg.textContent = q.text;
+    const box = document.createElement('div'); box.className = 'choices';
+    q.options.forEach(o => {
+      const l = document.createElement('label'), inp = document.createElement('input');
+      inp.type = 'radio'; inp.name = 'q' + qi; inp.value = o;
+      l.append(inp, o); box.append(l);
+    });
+    fs.append(lg, box); form.append(fs);
+  });
+  const row = document.createElement('div'); row.className = 'row';
+  const submit = button('Auswerten', () => {
+    let ok = 0;
+    form.querySelectorAll('fieldset').forEach((fs, i) => {
+      const chosen = fs.querySelector(':checked'), right = chosen && chosen.value === quiz[i].answer;
+      if (right) ok++;
+      const v = document.createElement('p');
+      v.className = 'verdict ' + (right ? 'good' : 'bad');
+      v.textContent = right ? 'Richtig' : `${chosen ? 'Falsch' : 'Nicht beantwortet'}. Im Text steht: ${quiz[i].answer}`;
+      fs.append(v);
+      fs.querySelectorAll('input').forEach(x => x.disabled = true);
+    });
+    const share = ok / quiz.length;
+    r.children[0].textContent = `${ok} von ${quiz.length} richtig bei ${wpm} WPM`;
+    r.children[1].textContent = share >= .8 ? 'Das sitzt. Du kannst das Tempo um 25 bis 50 WPM steigern.'
+      : share >= .6 ? 'Ordentlich. Bleib bei diesem Tempo, bis es sicherer wird.'
+      : 'Hier ging viel verloren. Lies langsamer, wenn es auf den Inhalt ankommt.';
+    submit.remove();
+    document.body.classList.remove('quiz-open');
+    row.prepend(button('Noch einmal lesen', start, true));
+    row.append(button('Text anzeigen', () => jump(0)));
+    if (settings.mode === 'selbst') row.lastChild.remove();
+    r.scrollTop = 0;
+    r.focus({ preventScroll: true });
+    if (innerWidth <= 900) $('stage').scrollIntoView();
+  }, true);
+  row.append(submit); form.append(row); r.append(form);
+  form.addEventListener('submit', e => e.preventDefault());
+  update();
+  r.scrollTop = 0;
+}
+
+// ======== Dateien ========
+async function readDocx(buf) {
+  const dv = new DataView(buf);
+  let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  let p = dv.getUint32(e + 16, true);
+  for (let n = dv.getUint16(e + 10, true); n > 0; n--) {
+    const nameLen = dv.getUint16(p + 28, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nameLen));
+    if (name === 'word/document.xml') {
+      const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), off = dv.getUint32(p + 42, true);
+      const at = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+      let blob = new Blob([new Uint8Array(buf, at, size)]);
+      if (method === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      const xml = new DOMParser().parseFromString(await blob.text(), 'application/xml');
+      let out = '';
+      (function walk(node) {
+        for (const c of node.children) {
+          if (c.localName === 'Fallback') continue;
+          if (c.localName === 't') out += c.textContent;
+          else if (c.localName === 'tab') out += ' ';
+          else if (c.localName === 'br') out += '\n';
+          else walk(c);
+          if (c.localName === 'p') out += '\n\n';
+        }
+      })(xml);
+      return out.replace(/\n{3,}/g, '\n\n').trim();
+    }
+    p += 46 + nameLen + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  throw new Error('docx');
+}
+
+async function openFile(file) {
+  const msg = $('fileMsg');
+  msg.hidden = true;
+  const fail = t => { msg.textContent = t; msg.hidden = false; };
+  if (/\.pdf$/i.test(file.name)) return fail('PDF-Dateien kann die App nicht öffnen. Markiere den Text im PDF, kopiere ihn und füge ihn hier ein.');
+  if (!/\.(txt|md|docx)$/i.test(file.name)) return fail('Dieses Format geht nicht. Nutze TXT oder DOCX, oder füge den Text direkt ein.');
+  if (file.size > 20e6) return fail('Die Datei ist größer als 20 MB. Kopiere den gewünschten Abschnitt und füge ihn hier ein.');
+  try {
+    const buf = await file.arrayBuffer();
+    let text;
+    if (/\.docx$/i.test(file.name)) text = await readDocx(buf);
+    else try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+    if (!text.trim()) return fail('In dieser Datei steht kein lesbarer Text.');
+    setText(text);
+  } catch (e) { fail('Die Datei ließ sich nicht lesen. Kopiere den Text und füge ihn hier ein.'); }
+}
+
+function setText(t) { $('textInput').value = t; $('fileMsg').hidden = true; clearReading(); }
+
+const SAMPLE = `Beim Lesen gleitet das Auge nicht gleichmäßig über die Zeile. Es springt in kurzen Bewegungen, den Sakkaden, und hält dazwischen für etwa 250 ms an. Nur in diesen Pausen nimmt das Gehirn die Buchstaben auf.
+
+Bei der Methode mit dem schönen Namen Rapid Serial Visual Presentation entfallen die Sprünge. Jedes Wort erscheint an derselben Stelle, und ein roter Buchstabe gibt dem Blick Halt. Das fühlt sich zunächst ungewohnt an, wird aber nach wenigen Minuten leichter.
+
+Ganz ohne Preis ist das Tempo nicht. Etwa jeder zehnte Augensprung führt beim normalen Lesen zurück, z. B. weil ein Satz unklar war. Fehlen diese Rücksprünge, leidet das Verständnis. Forscher fanden, dass Leser bei sehr hoher Geschwindigkeit vor allem Details verlieren.
+
+Nützlich ist die Übung trotzdem. Wer einen langen Bericht nur überfliegen möchte, gewinnt damit schnell einen Überblick. Für einen Vertrag oder einen Medikamentenplan bleibt das langsame Lesen die bessere Wahl. Beginne mit 300 Wörtern pro Minute und steigere dich nur, solange der Lückentest gut ausfällt.`;
+
+// ======== Blickspanne ========
+const WORDS = 'Haus Baum Licht Wasser Garten Fenster Straße Brücke Sommer Winter Apfel Birne Tisch Stuhl Lampe Zeitung Morgen Abend Wolke Regen Vogel Katze Pferd Berg Insel Hafen Schiff Koffer Reise Brief Musik Klavier Farbe Papier Schere Messer Teller Kaffee Zucker Garage Markt Schule Kirche Turm Wiese Feuer Stein Kissen Spiegel Treppe'.split(' ');
+const fl = { phase: 'idle', level: 0, streak: 0, best: 0, right: 0, total: 0, item: '', timers: [] };
+
+function flashReset() {
+  fl.timers.forEach(clearTimeout);
+  Object.assign(fl, { phase: 'idle', level: settings.flashKind === 'ziffern' ? 4 : 1, streak: 0, best: 0, right: 0, total: 0, timers: [] });
+  flashText('Schau auf die Mitte. Gleich blitzt kurz etwas auf.', true);
+  $('flashInput').hidden = true; $('flashBtn').hidden = false; $('flashBtn').textContent = 'Starten';
+  $('flashMsg').textContent = ''; flashInfo();
+}
+function flashText(t, small) { $('flash').textContent = t; $('flash').classList.toggle('text', !!small); }
+function flashInfo() {
+  const unit = settings.flashKind === 'ziffern' ? 'Ziffern' : fl.level === 1 ? 'Wort' : 'Wörter';
+  $('flashInfo').textContent = `Nächste Runde: ${fl.level} ${unit}` + (fl.total ? `. Richtig: ${fl.right} von ${fl.total}, bisher höchstens ${fl.best}` : '');
+}
+function flashShow() {
+  fl.phase = 'show';
+  $('flashMsg').textContent = ''; $('flashBtn').hidden = true; $('flashInput').hidden = true;
+  fl.item = settings.flashKind === 'ziffern'
+    ? Array.from({ length: fl.level }, () => Math.floor(Math.random() * 10)).join('')
+    : shuffle(WORDS).slice(0, fl.level).join(' ');
+  flashText('+');
+  const later = (ms, fn) => fl.timers.push(setTimeout(fn, ms));
+  fl.timers = [];
+  later(700, () => {
+    flashText(fl.item);
+    later(settings.flashMs, () => {
+      flashText('#'.repeat(Math.min(24, Math.max(4, fl.item.length)))); // Maske gegen das Nachbild
+      later(150, () => {
+        flashText('Was hast du gesehen?', true);
+        fl.phase = 'ask';
+        const inp = $('flashInput');
+        inp.value = ''; inp.hidden = false; inp.inputMode = settings.flashKind === 'ziffern' ? 'numeric' : 'text';
+        $('flashBtn').hidden = false; $('flashBtn').textContent = 'Prüfen';
+        inp.focus();
+      });
+    });
   });
 }
-
-el.wpmSlider.addEventListener('input', (e) => {
-  setWpm(parseInt(e.target.value));
+function flashCheck() {
+  const norm = s => s.toLowerCase().replace(/ß/g, 'ss').trim().replace(/\s+/g, settings.flashKind === 'ziffern' ? '' : ' ');
+  const ok = norm($('flashInput').value) === norm(fl.item);
+  fl.total++;
+  if (ok) {
+    fl.right++; fl.best = Math.max(fl.best, fl.level);
+    if (++fl.streak === 2) { fl.level = Math.min(fl.level + 1, settings.flashKind === 'ziffern' ? 12 : 6); fl.streak = 0; }
+  } else { fl.streak = 0; fl.level = Math.max(settings.flashKind === 'ziffern' ? 2 : 1, fl.level - 1); }
+  const m = $('flashMsg');
+  m.className = 'message ' + (ok ? 'good' : 'bad');
+  m.textContent = ok ? 'Richtig' : 'Nicht ganz. Gezeigt wurde:';
+  flashText(fl.item);
+  fl.phase = 'idle';
+  $('flashInput').hidden = true; $('flashBtn').textContent = 'Nächste Runde'; $('flashBtn').focus();
+  flashInfo();
+}
+$('flashForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (fl.phase === 'idle') flashShow(); else if (fl.phase === 'ask') flashCheck();
 });
 
-el.presets.forEach(btn => {
-  btn.addEventListener('click', () => {
-    setWpm(parseInt(btn.dataset.wpm));
+// ======== Zahlentafel ========
+const bd = { next: 1, t0: 0, errors: 0 };
+function newBoard() {
+  const n = settings.board, board = $('board');
+  Object.assign(bd, { next: 1, t0: 0, errors: 0 });
+  board.style.setProperty('--n', n);
+  board.textContent = '';
+  shuffle(Array.from({ length: n * n }, (_, i) => i + 1)).forEach((v, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = v;
+    if (n % 2 && i === (n * n - 1) / 2) b.className = 'dot';
+    board.append(b);
   });
-});
-
-el.rampToggle.addEventListener('change', (e) => {
-  state.rampEnabled = e.target.checked;
-  if (!state.rampEnabled) {
-    state.rampStartTime = null;
-    el.rampBadge.classList.remove('visible');
+  const best = settings.best[n];
+  $('boardMsg').textContent = 'Die Zeit läuft ab der 1.' + (best ? ` Deine Bestzeit: ${sec(best)}` : '');
+}
+const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+$('board').addEventListener('click', e => {
+  const b = e.target.closest('button'), last = settings.board ** 2;
+  if (!b || bd.next > last) return;
+  if (+b.textContent !== bd.next) {
+    if (bd.t0) bd.errors++;
+    b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 250);
+    return;
   }
+  if (bd.next === 1) bd.t0 = performance.now();
+  bd.next++;
+  if (bd.next <= last) { $('boardMsg').textContent = `Gesucht: ${bd.next}`; return; }
+  const ms = performance.now() - bd.t0, old = settings.best[settings.board];
+  const record = !old || ms < old;
+  if (record) { settings.best[settings.board] = ms; save(); }
+  $('boardMsg').textContent = `Geschafft in ${sec(ms)}, ${bd.errors} Fehler. ` + (record ? 'Neue Bestzeit!' : `Bestzeit: ${sec(old)}`);
 });
+$('boardBtn').addEventListener('click', newBoard);
 
-// ======== Buttons ========
-el.startBtn.addEventListener('click', () => {
-  if (el.startBtn.textContent === 'Neu starten') {
-    reset();
-    state.words = tokenize(el.textInput.value.trim());
-    el.totalWords.textContent = state.words.length;
-  }
-  toggle();
-});
-
-el.loadSample.addEventListener('click', () => {
-  el.textInput.value = `Die Kunst des schnellen Lesens basiert auf einem einfachen Prinzip: Das menschliche Auge benötigt Zeit, um von Wort zu Wort zu springen. Diese sogenannten Sakkaden kosten wertvolle Millisekunden. Bei der RSVP-Methode (Rapid Serial Visual Presentation) werden einzelne Wörter nacheinander an derselben Stelle angezeigt – das Auge muss nicht mehr wandern. Die Spritz-Technik geht noch einen Schritt weiter: Jedes Wort besitzt einen Optimal Recognition Point, kurz ORP. Diesen markanten Buchstaben identifiziert unser Gehirn besonders schnell. Wird er rot hervorgehoben und an einer festen Position gezeigt, kann das Auge vollständig ruhen. So lassen sich Lesegeschwindigkeiten von 600, 800 oder sogar über 1000 Wörtern pro Minute erreichen – bei voller Textverständlichkeit. Probiere es aus: Beginne mit 400 WPM und steigere dich langsam. Du wirst überrascht sein, wie schnell dein Gehirn sich anpasst.`;
-});
-
-// ======== Keyboard ========
-document.addEventListener('keydown', (e) => {
-  if (e.target === el.textInput) return;
-  if (e.code === 'Space') { e.preventDefault(); toggle(); }
-  else if (e.code === 'ArrowLeft') { e.preventDefault(); step(-1); }
-  else if (e.code === 'ArrowRight') { e.preventDefault(); step(1); }
-  else if (e.code === 'KeyR') { e.preventDefault(); reset(); }
-});
-
-// ======== Info-Modal ========
-const infoBtn = document.getElementById('infoBtn');
-const infoModal = document.getElementById('infoModal');
-const modalClose = document.getElementById('modalClose');
-
-function openModal() { infoModal.classList.add('open'); }
-function closeModal() { infoModal.classList.remove('open'); }
-
-infoBtn.addEventListener('click', openModal);
-modalClose.addEventListener('click', closeModal);
-infoModal.addEventListener('click', (e) => {
-  if (e.target === infoModal) closeModal();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.code === 'Escape' && infoModal.classList.contains('open')) closeModal();
-});
-
-// ======== Theme ========
-const themeToggle = document.getElementById('themeToggle');
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  try { localStorage.setItem('speedreader-theme', theme); } catch (e) {}
+// ======== Modus und Einstellungen ========
+function setMode(mode) {
+  if (!MODES[mode]) mode = 'wort';
+  const keep = st.tokens.length && !st.done && isReading() && (mode === 'wort' || mode === 'spur');
+  stopClock();
+  settings.mode = mode; save();
+  document.querySelectorAll('[data-for]').forEach(n => n.hidden = !n.dataset.for.split(' ').includes(mode));
+  document.querySelectorAll('nav button').forEach(b => b.dataset.mode === mode ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('modeTitle').textContent = MODES[mode][0];
+  $('modeText').textContent = MODES[mode][1];
+  if (keep) { hideResult(); update(); show(true); } else clearReading();
+  flashReset();
+  if (mode === 'tafel') newBoard();
 }
 
-function initTheme() {
-  let saved = null;
-  try { saved = localStorage.getItem('speedreader-theme'); } catch (e) {}
-  if (saved) { applyTheme(saved); return; }
-  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-  applyTheme(prefersLight ? 'light' : 'dark');
+function setWpm(v) {
+  settings.wpm = Math.max(100, Math.min(1000, Math.round(v) || 300)); save();
+  $('wpmSlider').value = settings.wpm; $('wpmDisplay').textContent = settings.wpm;
+  st.unit = msPerWeight(st.frames, settings.wpm);
+  update();
 }
 
-themeToggle.addEventListener('click', () => {
-  const current = document.documentElement.getAttribute('data-theme') || 'dark';
-  applyTheme(current === 'dark' ? 'light' : 'dark');
+function applySize() { $('textView').style.setProperty('--read-size', FONT[settings.size][1] + 'px'); }
+
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
+$('wpmSlider').addEventListener('input', e => setWpm(+e.target.value));
+$('rampToggle').addEventListener('change', e => { settings.ramp = e.target.checked; save(); });
+$('chunkSelect').addEventListener('change', e => {
+  settings.chunk = +e.target.value; save();
+  if (!st.tokens.length) return;
+  const at = st.frames[st.pos].from, wasDone = st.done;
+  stopClock();
+  st.frames = buildFrames(st.tokens, settings.chunk);
+  st.unit = msPerWeight(st.frames, settings.wpm);
+  st.pos = st.frames.findIndex(f => f.to >= at);
+  if (!wasDone) { update(); show(true); }
+});
+$('sizeSelect').addEventListener('change', e => { settings.size = +e.target.value; save(); applySize(); if (st.frames.length) show(true); });
+$('flashKind').addEventListener('change', e => { settings.flashKind = e.target.value; save(); flashReset(); });
+$('flashMs').addEventListener('change', e => { settings.flashMs = +e.target.value; save(); flashReset(); });
+$('boardSize').addEventListener('change', e => { settings.board = +e.target.value; save(); newBoard(); });
+
+$('textInput').addEventListener('input', () => { $('fileMsg').hidden = true; clearReading(); });
+$('loadSample').addEventListener('click', () => setText(SAMPLE));
+$('fileBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
+const hasFile = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragover', e => { if (hasFile(e)) { e.preventDefault(); $('textInput').classList.add('drag'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('textInput').classList.remove('drag'); });
+addEventListener('drop', e => {
+  if (!hasFile(e)) return;
+  e.preventDefault(); $('textInput').classList.remove('drag');
+  if (!$('textInput').closest('section').hidden && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
 });
 
-initTheme();
+$('startBtn').addEventListener('click', toggle);
+$('playBtn').addEventListener('click', toggle);
+$('restartBtn').addEventListener('click', () => jump(0));
+$('wordBack').addEventListener('click', () => jump(st.pos - 1));
+$('wordFwd').addEventListener('click', () => jump(st.pos + 1));
+$('sentBack').addEventListener('click', () => jump(sentenceTarget(st.frames, st.pos, -1)));
+$('sentFwd').addEventListener('click', () => jump(sentenceTarget(st.frames, st.pos, 1)));
+$('textView').addEventListener('click', e => {
+  const s = e.target.closest('[data-i]');
+  if (s && isReading()) jump(st.frames.findIndex(f => f.to >= +s.dataset.i));
+});
 
-// ======== Init ========
-setWpm(400);
+document.addEventListener('keydown', e => {
+  // Browser-Kürzel wie Strg+R und die Bedienung von Formularfeldern bleiben unangetastet
+  if (e.ctrlKey || e.metaKey || e.altKey || !isReading() || $('infoDialog').open) return;
+  const t = e.target, space = e.code === 'Space';
+  if (t.matches('textarea, select, input') && !(space && t.type === 'range')) return;
+  if (space && t.closest('button, a')) return;
+  if (document.body.classList.contains('quiz-on')) return;
+  const act = { Space: toggle };
+  if (st.frames.length) Object.assign(act, {
+    ArrowLeft: () => jump(st.pos - 1), ArrowRight: () => jump(st.pos + 1),
+    ArrowUp: () => jump(sentenceTarget(st.frames, st.pos, -1)), ArrowDown: () => jump(sentenceTarget(st.frames, st.pos, 1)),
+    KeyR: () => jump(0),
+  });
+  if (act[e.code]) { e.preventDefault(); if (!(space && e.repeat)) act[e.code](); }
+});
+
+// Im Hintergrund drosseln Browser die Zeitgeber, deshalb anhalten
+document.addEventListener('visibilitychange', () => { if (document.hidden && isReading()) pause(); });
+addEventListener('resize', () => { const f = st.frames[st.pos]; if (f && settings.mode === 'wort') drawWord(f.text); });
+
+$('infoBtn').addEventListener('click', () => { if (isReading()) pause(); $('infoDialog').showModal(); });
+$('infoDialog').addEventListener('click', e => { if (e.target === $('infoDialog')) $('infoDialog').close(); });
+$('themeToggle').addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('speedreader-theme', t); } catch (e) {}
+});
+
+// ======== Start ========
+for (const [id, v] of [['chunkSelect', settings.chunk], ['sizeSelect', settings.size], ['flashKind', settings.flashKind], ['flashMs', settings.flashMs], ['boardSize', settings.board]]) {
+  $(id).value = v;
+  if ($(id).selectedIndex < 0) { $(id).selectedIndex = 0; }
+}
+settings.chunk = +$('chunkSelect').value; settings.size = +$('sizeSelect').value;
+settings.flashKind = $('flashKind').value; settings.flashMs = +$('flashMs').value; settings.board = +$('boardSize').value;
+$('rampToggle').checked = settings.ramp;
+applySize();
+setWpm(settings.wpm);
+setMode(settings.mode);
 </script>
 </body>
 </html>
